@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Natal na casa do Chuchu</title>
+<meta name="description" content="Você está convidado(a) para o Natal na casa do Chuchu.">
+<meta property="og:title" content="Natal na casa do Chuchu">
+<meta property="og:description" content="Você está convidado(a) para o Natal na casa do Chuchu.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#000;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0}
+.glow{position:fixed;inset:-10%;z-index:0;pointer-events:none;
+  background:
+   radial-gradient(ellipse 45% 38% at 50% 52%,rgba(255,170,70,.42),transparent 70%),
+   radial-gradient(ellipse 40% 40% at 12% 85%,rgba(220,40,60,.34),transparent 70%),
+   radial-gradient(ellipse 40% 40% at 90% 18%,rgba(40,190,110,.30),transparent 70%),
+   radial-gradient(ellipse 35% 30% at 85% 90%,rgba(255,210,90,.26),transparent 70%);
+  animation:breathe 6s ease-in-out infinite alternate}
+@keyframes breathe{from{opacity:.65;transform:scale(1)}to{opacity:1;transform:scale(1.06)}}
+@media (prefers-reduced-motion:reduce){.glow{animation:none}}
+.msg{
+  position:fixed;left:0;right:0;z-index:1;text-align:center;
+  font:700 clamp(1.7rem,min(8.4vw,7.2vh),4.8rem)/1.15 'Mountains of Christmas','Segoe Script','Bradley Hand','Comic Sans MS',cursive;
+  color:#fff4dc;text-wrap:balance;
+  text-shadow:0 0 22px rgba(255,190,110,.35);
+  pointer-events:none;
+}
+h1.msg{bottom:0;padding:0 20px max(18px,env(safe-area-inset-bottom))}
+.msg span{display:block;max-width:14em;margin:0 auto}
+.msg b{color:#ffd36b;font-weight:700}
+</style>
+</head>
+<body>
+<div class="glow"></div>
+<h1 class="msg"><span>Você está convidado(a) para o Natal na casa do <b>Chuchu</b>.</span></h1>
+<canvas id="c" aria-label="Árvore de natal em ASCII girando com presentes ao redor" role="img"></canvas>
+<script>
+(()=>{
+const cv=document.getElementById('c'), ctx=cv.getContext('2d'), foot=document.querySelector('h1');
+
+/* ---------- aleatório determinístico ---------- */
+let seed=11; const rnd=()=>(seed=seed*16807%2147483647,(seed-1)/2147483646);
+
+/* ---------- paleta [h,s,l] ---------- */
+const PAL=[[128,55,40],[140,60,30],[0,82,54],[45,95,58],[210,85,62],[320,70,64],[30,50,32],[50,100,68],[280,60,64],[170,70,50],[0,0,92]];
+const LV=[.5,.72,.95,1.2];
+const STY=PAL.map(([h,s,l])=>LV.map(m=>`hsl(${h} ${s}% ${Math.min(88,l*m)}%)`));
+
+/* ---------- pontos 3D ---------- */
+const X=[],Y=[],Z=[],CH=[],PP=[],TW=[],PH=[];
+const add=(x,y,z,ch,p,tw=0)=>{X.push(x);Y.push(y);Z.push(z);CH.push(ch);PP.push(p);TW.push(tw);PH.push(rnd()*6.28)};
+
+const GROUND=-0.95;
+const TIERS=[0,1,2,3].map(k=>({yb:-0.6+k*0.5,yt:0.2+k*0.5,rb:0.95-k*0.2,rt:(0.95-k*0.2)*0.22}));
+const rAt=(t,u)=>t.rb+(t.rt-t.rb)*u;
+const treeR=y=>{let r=0;for(const t of TIERS)if(y>=t.yb&&y<=t.yt)r=Math.max(r,rAt(t,(y-t.yb)/(t.yt-t.yb)));return r};
+
+// folhas
+const LEAF=['^','*','&','%','^','*'];
+[2600,2000,1500,900].forEach((n,k)=>{
+  const t=TIERS[k];
+  for(let i=0;i<n;i++){
+    const u=Math.sqrt(rnd()), a=rnd()*6.283;
+    const r=rAt(t,u)*(0.93+rnd()*0.1);
+    add(Math.cos(a)*r,t.yb+(t.yt-t.yb)*u,Math.sin(a)*r,LEAF[(rnd()*LEAF.length)|0],rnd()<.55?0:1);
+  }
+});
+// tronco
+for(let i=0;i<420;i++){const a=rnd()*6.283,y=GROUND+rnd()*0.4;add(Math.cos(a)*0.13,y,Math.sin(a)*0.13,rnd()<.5?'#':'|',6)}
+// bolas
+const ORN=['O','o','@','0'],ORNP=[2,3,4,5,8,10];
+TIERS.forEach((t,k)=>{
+  for(let i=0;i<9-k;i++){
+    const u=0.12+rnd()*0.8,a=rnd()*6.283,r=rAt(t,u)*1.04;
+    add(Math.cos(a)*r,t.yb+(t.yt-t.yb)*u,Math.sin(a)*r,ORN[(rnd()*4)|0],ORNP[(rnd()*ORNP.length)|0],rnd()<.4?1:0);
+  }
+});
+// pisca-pisca em espiral
+for(let i=0;i<260;i++){
+  const y=-0.55+i/260*2.1,r=treeR(y)*1.05; if(r<=0.02)continue;
+  const a=(y+0.6)*15; add(Math.cos(a)*r,y,Math.sin(a)*r,i%2?'+':'.',i%3?7:3,1);
+}
+// estrela (dois planos cruzados)
+for(let k=0;k<5;k++){
+  const a=Math.PI/2+k*2*Math.PI/5;
+  for(let s=0;s<=7;s++){
+    const d=s/7*0.19, x=Math.cos(a)*d, y=1.86+Math.sin(a)*d;
+    add(x,y,0,'*',7,1); add(0,y,x,'*',7,1);
+  }
+}
+for(let i=0;i<10;i++){const a=rnd()*6.283,d=rnd()*0.06;add(Math.cos(a)*d,1.86,Math.sin(a)*d,'@',3,1)}
+
+// presentes
+function box(R,A,w,h,d,rot,c,rb){
+  const cx=Math.cos(A)*R,cz=Math.sin(A)*R,cr=Math.cos(rot),sr=Math.sin(rot),st=0.022,rw=Math.min(w,d)*0.14;
+  const put=(lx,ly,lz,ch,p)=>add(cx+lx*cr-lz*sr,GROUND+h/2+ly,cz+lx*sr+lz*cr,ch,p);
+  for(let u=-w/2;u<=w/2;u+=st){
+    for(let v=-h/2;v<=h/2;v+=st){
+      for(const s of [1,-1]) put(u,v,s*d/2,Math.abs(u)<rw?'+':'#',Math.abs(u)<rw?rb:c);
+    }
+    for(let v=-d/2;v<=d/2;v+=st) put(u,h/2,v,(Math.abs(u)<rw||Math.abs(v)<rw)?'+':'=',(Math.abs(u)<rw||Math.abs(v)<rw)?rb:c);
+  }
+  for(let u=-d/2;u<=d/2;u+=st)for(let v=-h/2;v<=h/2;v+=st)
+    for(const s of [1,-1]) put(s*w/2,v,u,Math.abs(u)<rw?'+':'%',Math.abs(u)<rw?rb:c);
+  for(const [bx,bz] of [[-.05,0],[.05,0],[0,-.05],[0,.05],[0,0]])
+    for(let j=0;j<3;j++) put(bx+(rnd()-.5)*.03,h/2+0.02+j*0.015,bz+(rnd()-.5)*.03,'@',rb);
+}
+[
+ [1.08,0.35,.36,.28,.36,.4,2,3],[1.20,1.25,.30,.40,.30,1.1,4,10],[1.02,2.15,.38,.24,.34,.2,3,2],
+ [1.22,2.95,.28,.34,.28,.7,5,10],[1.05,3.85,.34,.30,.34,1.4,9,3],[1.20,4.65,.40,.26,.30,.3,8,7],
+ [0.95,5.45,.30,.36,.30,.9,2,10],[.80,0.95,.20,.18,.20,.5,3,2],[.82,3.4,.22,.20,.22,1.0,4,3],[.78,5.0,.20,.22,.20,.1,5,10]
+].forEach(g=>box(...g));
+
+const N=X.length, XA=Float32Array.from(X),YA=Float32Array.from(Y),ZA=Float32Array.from(Z);
+
+/* ---------- render ---------- */
+let W,H,dpr,cols,rows,cellW,cellH,S,midY,depth,idx;
+const TILT=0.2,cT=Math.cos(TILT),sT=Math.sin(TILT);
+const LIGHTS=[];
+const buckets=Array.from({length:PAL.length*4},()=>[]);
+
+function resize(){
+  dpr=Math.min(window.devicePixelRatio||1,2);W=innerWidth;H=innerHeight;
+  cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
+  const top=Math.max(14,parseFloat(getComputedStyle(document.body).paddingTop)||0)+4, bottom=foot.getBoundingClientRect().top-14;
+  const availH=Math.max(120,bottom-top);
+  S=Math.min(W*0.98/2.95,availH/3.05);
+  cellW=Math.max(5,S/23);const fs=cellW/0.6;cellH=fs*1.1;
+  cols=Math.ceil(W/cellW)+1;rows=Math.ceil(H/cellH)+1;
+  depth=new Float32Array(cols*rows);idx=new Int32Array(cols*rows);
+  midY=top+availH/2;
+  seed=5;LIGHTS.length=0;
+  const fr=foot.getBoundingClientRect(),tw=S*1.5;
+  for(let n=0;n<400&&LIGHTS.length<(W<600?34:60);n++){
+    const x=rnd()*W,y=rnd()*H;
+    if(y>top&&y<bottom&&(Math.abs(x-W/2)<S*(.12+.45*(y-top)/availH)+S*.2||(y>bottom-S*.55&&Math.abs(x-W/2)<S*1.45)))continue;
+    if(y>fr.top-4&&Math.abs(x-W/2)<fr.width/2)continue;
+    LIGHTS.push({x,y,c:[[255,80,80],[255,215,100],[110,200,255],[255,140,220],[140,255,170]][LIGHTS.length%5],p:rnd()*6.28,s:.8+rnd()*1.6});
+  }
+  ctx.font=`700 ${fs}px Menlo,Consolas,"Courier New",monospace`;
+  ctx.textAlign='center';ctx.textBaseline='middle';
+}
+
+let ang=0,last=0,cx0=0;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function frame(t){
+  requestAnimationFrame(frame);
+  if(t-last<32)return;
+  const dt=Math.min(.1,(t-last)/1000);last=t;
+  ang+=dt*(reduce?.12:.38);
+  const ca=Math.cos(ang),sa=Math.sin(ang),cx=W/2;
+  depth.fill(-1e9);idx.fill(-1);
+  for(let i=0;i<N;i++){
+    const x=XA[i],y=YA[i],z=ZA[i];
+    const rx=x*ca+z*sa,rz=-x*sa+z*ca;
+    const yy=y*cT-rz*sT,zz=y*sT+rz*cT;
+    const f=1/(1-zz*0.09);
+    const c=((cx+rx*f*S)/cellW)|0,r=((midY-(yy-0.5)*f*S)/cellH)|0;
+    if(c<0||c>=cols||r<0||r>=rows)continue;
+    const k=r*cols+c;
+    if(zz>depth[k]){depth[k]=zz;idx[k]=i}
+  }
+  ctx.clearRect(0,0,W,H);
+  for(const l of LIGHTS){
+    const a=.25+.75*Math.max(0,Math.sin(t*.003*l.s+l.p)),[R,G,B]=l.c;
+    ctx.fillStyle=`rgba(${R},${G},${B},${a*.16})`;ctx.beginPath();ctx.arc(l.x,l.y,9,0,6.283);ctx.fill();
+    ctx.fillStyle=`rgba(${R},${G},${B},${a*.35})`;ctx.beginPath();ctx.arc(l.x,l.y,5,0,6.283);ctx.fill();
+    ctx.fillStyle=`rgba(255,255,255,${a})`;ctx.beginPath();ctx.arc(l.x,l.y,1.8,0,6.283);ctx.fill();
+  }
+  for(const b of buckets)b.length=0;
+  for(let k=0;k<idx.length;k++){
+    const i=idx[k];if(i<0)continue;
+    const zz=depth[k];let lv=zz>.45?3:zz>0?2:zz>-.45?1:0;
+    if(TW[i]) lv=Math.sin(t*.005+PH[i]*3)>.15?3:1;
+    buckets[PP[i]*4+lv].push(k);
+  }
+  for(let b=0;b<buckets.length;b++){
+    const list=buckets[b];if(!list.length)continue;
+    ctx.fillStyle=STY[b>>2][b&3];
+    for(const k of list){
+      const c=k%cols,r=(k/cols)|0;
+      ctx.fillText(CH[idx[k]],(c+.5)*cellW,(r+.5)*cellH);
+    }
+  }
+}
+
+addEventListener('resize',resize);
+addEventListener('orientationchange',()=>setTimeout(resize,200));
+if(window.ResizeObserver){new ResizeObserver(resize).observe(foot)}
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(resize);
+resize();requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
